@@ -10,7 +10,7 @@ Finder's file actions for [Yazi](https://github.com/sxyazi/yazi) on macOS. Drag,
 ## Install
 
 ```sh
-ya pkg add <owner>/twofaces
+ya pkg add oshinop/twofaces
 ```
 
 Then bind keys in `~/.config/yazi/keymap.toml`:
@@ -39,6 +39,6 @@ desc = "Services"
 
 The plugin ships a prebuilt universal helper in `bin/`. To rebuild it from `src/`, run `./build.sh` (needs the Xcode command line tools).
 
-## Credits
+## License
 
-Drag is adapted from [dragterm](https://github.com/Wevah/dragterm) by Nate Weaver (MIT license).
+MIT. Drag is adapted from [dragterm](https://github.com/Wevah/dragterm) by Nate Weaver, also MIT; both notices are in `LICENSE`.
