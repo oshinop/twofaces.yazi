@@ -5,7 +5,7 @@ Finder's file actions for [Yazi](https://github.com/sxyazi/yazi) on macOS. Drag,
 - **Quick Look** opens Finder's Quick Look panel. It follows Yazi's cursor, and navigation keys pressed in the panel (`j`/`k`/`h`/`l`, arrows, `gg`/`G`, Home/End, Ctrl-d/Ctrl-u, Page Up/Page Down) move Yazi's cursor. Space or Esc closes it; running the action again does too.
 - **Drag** puts the files' icon under the mouse pointer; drag it into any app.
 - **Show in Finder** opens a Finder window with the files selected.
-- **Services** lists the macOS Services that Finder offers for the files, such as "New Terminal at Folder" or an archiver's "Compress to (Name).zip", and runs the one you pick.
+- **Services** lists the macOS Services that Finder offers for the files, such as "New Terminal at Folder" or an archiver's "Compress to (Name).zip". Move with `j`/`k` or the arrows (`gg`/`G` for the ends), run one with Enter, close with Esc.
 
 ## Install
 

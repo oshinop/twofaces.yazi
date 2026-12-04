@@ -1,6 +1,46 @@
 --- @since 26.8.15
 
-local keys = "abcdefghijklmnopqrstuvwxyz0123456789"
+local menu_keys = {
+	{ on = "<Esc>", run = "quit" },
+	{ on = "<C-[>", run = "quit" },
+	{ on = "<C-c>", run = "quit" },
+	{ on = "q", run = "quit" },
+	{ on = "<Enter>", run = "submit" },
+	{ on = "l", run = "submit" },
+	{ on = "<Right>", run = "submit" },
+	{ on = "k", run = -1 },
+	{ on = "j", run = 1 },
+	{ on = "<Up>", run = -1 },
+	{ on = "<Down>", run = 1 },
+	{ on = { "g", "g" }, run = "top" },
+	{ on = "G", run = "bottom" },
+}
+
+local open_menu = ya.sync(function(self, titles)
+	self.titles, self.cursor, self.offset = titles, 0, 0
+	self.children = Modal:children_add(self, 10)
+	ui.render()
+end)
+
+local close_menu = ya.sync(function(self)
+	Modal:children_remove(self.children)
+	self.children = nil
+	ui.render()
+end)
+
+local move = ya.sync(function(self, step)
+	local last = #self.titles - 1
+	if step == "top" then
+		self.cursor = 0
+	elseif step == "bottom" then
+		self.cursor = last
+	else
+		self.cursor = ya.clamp(0, self.cursor + step, last)
+	end
+	ui.render()
+end)
+
+local chosen = ya.sync(function(self) return self.titles[self.cursor + 1] end)
 
 local hovered = ya.sync(function()
 	local h = cx.active.current.hovered
@@ -51,44 +91,91 @@ local function services(files)
 	if not list then
 		return
 	end
-	local titles, cands = {}, {}
+	local titles = {}
 	for title in list:gmatch("[^\n]+") do
-		if #titles == #keys then
-			break
-		end
 		titles[#titles + 1] = title
-		cands[#cands + 1] = { on = keys:sub(#titles, #titles), desc = title }
 	end
 	if #titles == 0 then
 		return notify("No services for this selection", "info")
 	end
-	local choice = ya.which { cands = cands }
-	if choice then
-		run { "perform", titles[choice], table.unpack(files) }
+	open_menu(titles)
+	while true do
+		local idx = ya.which { cands = menu_keys, silent = true }
+		local action = idx and menu_keys[idx].run
+		if action == "quit" then
+			return close_menu()
+		elseif action == "submit" then
+			local title = chosen()
+			close_menu()
+			return run { "perform", title, table.unpack(files) }
+		elseif action then
+			move(action)
+		end
 	end
 end
 
-return {
-	entry = function(_, job)
-		local action = job.args[1]
-		if action ~= "look" then
-			ya.emit("escape", { visual = true })
-		end
-		local files = action == "look" and hovered() or selected_or_hovered()
-		if #files == 0 then
-			return notify("No file selected", "warn")
-		end
-		if action == "look" then
-			ya.emit("shell", {
-				string.format('pkill -x twofaces || %s look --follow "$YAZI_ID" %s', ya.quote(bin()), quoted(files)),
-				orphan = true,
-			})
-		elseif action == "drag" or action == "reveal" then
-			ya.emit("shell", { string.format("%s %s %s", ya.quote(bin()), action, quoted(files)), orphan = true })
-		elseif action == "services" then
-			services(files)
+local M = {}
+
+function M:new(area)
+	self._area = area
+	return self
+end
+
+function M:reflow() return { self } end
+
+function M:redraw()
+	local area, titles = self._area, self.titles
+	local width = 0
+	for _, title in ipairs(titles) do
+		width = math.max(width, ui.Line(title):width())
+	end
+	local w = math.min(math.max(width + 6, 30), area.w - 4)
+	local rows = math.min(#titles, math.max(area.h - 8, 3))
+	local rect = ui.Rect { x = area.x + (area.w - w) // 2, y = area.y + (area.h - rows - 2) // 3, w = w, h = rows + 2 }
+
+	if self.cursor < self.offset then
+		self.offset = self.cursor
+	elseif self.cursor >= self.offset + rows then
+		self.offset = self.cursor - rows + 1
+	end
+	local items = {}
+	for i = self.offset + 1, self.offset + rows do
+		if i == self.cursor + 1 then
+			items[#items + 1] = ui.Line("\u{eb70} " .. titles[i]):style(th.pick.active)
 		else
-			notify("Unknown action: " .. tostring(action) .. " (look, drag, reveal, services)")
+			items[#items + 1] = ui.Line("  " .. titles[i]):style(th.pick.inactive)
 		end
-	end,
-}
+	end
+
+	return {
+		ui.Clear(rect),
+		ui.Border(ui.Edge.ALL):area(rect):type(ui.Border.ROUNDED):style(th.pick.border):title(ui.Line("Services:")),
+		ui.List(items):area(rect:pad(ui.Pad(1, 1, 1, 1))),
+	}
+end
+
+function M:entry(job)
+	local action = job.args[1]
+	if action ~= "look" then
+		ya.emit("escape", { visual = true })
+	end
+	local files = action == "look" and hovered() or selected_or_hovered()
+	if #files == 0 then
+		return notify("No file selected", "warn")
+	end
+	if action == "look" then
+		ya.emit("shell", {
+			string.format('pkill -x twofaces || %s look --follow "$YAZI_ID" %s', ya.quote(bin()), quoted(files)),
+			orphan = true,
+		})
+	elseif action == "drag" or action == "reveal" then
+		ya.emit("shell", { string.format("%s %s %s", ya.quote(bin()), action, quoted(files)), orphan = true })
+	elseif action == "services" then
+		services(files)
+	else
+		notify("Unknown action: " .. tostring(action) .. " (look, drag, reveal, services)")
+	end
+end
+
+return M
+
