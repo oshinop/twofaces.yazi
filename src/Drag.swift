@@ -58,6 +58,12 @@ final class DragSource: NSView, NSDraggingSource {
         NSApp.terminate(nil)
     }
 
+    override var acceptsFirstResponder: Bool { true }
+
+    override func cancelOperation(_ sender: Any?) {
+        NSApp.terminate(nil)
+    }
+
     override func mouseDown(with event: NSEvent) {
         trackingAreas.forEach(removeTrackingArea)
         window?.orderOut(nil)
@@ -80,6 +86,10 @@ final class DragSource: NSView, NSDraggingSource {
     }
 }
 
+private final class KeyWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+}
+
 final class Drag: NSObject, NSApplicationDelegate {
     let urls: [URL]
     var window: NSWindow?
@@ -92,12 +102,13 @@ final class Drag: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         let mouse = NSEvent.mouseLocation
         let frame = NSRect(x: mouse.x - windowSize / 2, y: mouse.y - windowSize / 2, width: windowSize, height: windowSize)
-        let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        let window = KeyWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.isOpaque = false
         window.backgroundColor = .clear
         window.level = .statusBar
         window.contentView = DragSource(urls: urls)
-        window.orderFrontRegardless()
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(window.contentView)
         self.window = window
     }
 }
