@@ -29,8 +29,12 @@ final class DragSource: NSView, NSDraggingSource {
 
     override func draw(_ dirtyRect: NSRect) {
         let frame = NSBezierPath(roundedRect: centered(in: bounds, size: frameSize), xRadius: frameRadius, yRadius: frameRadius)
+        let perimeter = 4 * (frameSize - 2 * frameRadius) + 2 * .pi * frameRadius
+        let period = frameDash.reduce(0, +)
+        let scale = perimeter / (period * (perimeter / period).rounded())
+        let dash = frameDash.map { $0 * scale }
         frame.lineWidth = 2
-        frame.setLineDash(frameDash, count: frameDash.count, phase: 0)
+        frame.setLineDash(dash, count: dash.count, phase: 0)
         NSColor.controlAccentColor.setStroke()
         frame.stroke()
         image.draw(in: centered(in: bounds, size: iconSize))
