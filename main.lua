@@ -1,13 +1,20 @@
+--- @since 26.8.15
+
 local keys = "abcdefghijklmnopqrstuvwxyz0123456789"
 
-local targets = ya.sync(function()
+local hovered = ya.sync(function()
+	local h = cx.active.current.hovered
+	return h and { tostring(h.path) } or {}
+end)
+
+local selected_or_hovered = ya.sync(function()
 	local files = {}
 	for _, file in pairs(cx.active.selected) do
-		files[#files + 1] = tostring(file.url)
+		files[#files + 1] = tostring(file.path)
 	end
-	local hovered = cx.active.current.hovered
-	if #files == 0 and hovered then
-		files[1] = tostring(hovered.url)
+	local h = cx.active.current.hovered
+	if #files == 0 and h then
+		files[1] = tostring(h.path)
 	end
 	return files
 end)
@@ -64,9 +71,12 @@ end
 return {
 	entry = function(_, job)
 		local action = job.args[1]
-		local files = targets()
+		if action ~= "look" then
+			ya.emit("escape", { visual = true })
+		end
+		local files = action == "look" and hovered() or selected_or_hovered()
 		if #files == 0 then
-			return
+			return notify("No file selected", "warn")
 		end
 		if action == "look" then
 			ya.emit("shell", {
