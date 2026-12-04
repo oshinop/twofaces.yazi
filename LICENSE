@@ -10,7 +10,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ---
 
-src/Drag.swift is adapted from dragterm (https://github.com/Wevah/dragterm):
+assets/Drag.swift is adapted from dragterm (https://github.com/Wevah/dragterm):
 
 Copyright 2019-2026 Nate Weaver (Wevah)/Derailer
 

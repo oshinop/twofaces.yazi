@@ -1,15 +1,15 @@
 # twofaces.yazi
 
-Finder's file actions for [Yazi](https://github.com/sxyazi/yazi) on macOS. Drag, Show in Finder and Services act on the selected files, including a visual-mode range, or the hovered file when nothing is selected. Quick Look always starts on the hovered file.
+Finder's file actions for [Yazi](https://github.com/sxyazi/yazi) on macOS.
 
-- **Quick Look** opens Finder's Quick Look panel. It follows Yazi's cursor, and keys pressed in the panel run your Yazi bindings for moving around (`arrow`, `leave`, `enter`, `back`, `forward`), including ones you added in `keymap.toml`. Space or Esc closes it; running the action again does too.
-- **Drag** puts the files' icon under the mouse pointer; drag it into any app.
-- **Show in Finder** opens a Finder window with the files selected.
-- **Services** lists the macOS Services that Finder offers for the files, such as "New Terminal at Folder" or an archiver's "Compress to (Name).zip". Move with `j`/`k` or the arrows (`gg`/`G` for the ends), run one with Enter, close with Esc.
+- **Quick Look** previews files in Finder's Quick Look panel, which follows Yazi's cursor.
+- **Drag** lets you drag files from Yazi into any app.
+- **Show in Finder** reveals files in a Finder window.
+- **Services** runs the macOS Services Finder offers for files.
 
 ## Install
 
-Requires Apple's Command Line Tools for `swiftc` (`xcode-select --install`; Homebrew installs them too).
+Requires Apple's Command Line Tools (`xcode-select --install`).
 
 ```sh
 ya pkg add oshinop/twofaces
@@ -39,8 +39,6 @@ run  = "plugin twofaces -- services"
 desc = "Services"
 ```
 
-The first action after installing or upgrading compiles the plugin's helper from the Swift sources in `assets/`, which takes a few seconds. The result is kept in `~/Library/Caches/twofaces.yazi`.
-
 ## License
 
-MIT. Drag is adapted from [dragterm](https://github.com/Wevah/dragterm) by Nate Weaver, also MIT; both notices are in `LICENSE`.
+MIT. Drag is adapted from [dragterm](https://github.com/Wevah/dragterm) by Nate Weaver.
