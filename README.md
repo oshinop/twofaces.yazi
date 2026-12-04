@@ -1,8 +1,11 @@
 # twofaces.yazi
 
-Finder's Quick Look panel for [Yazi](https://github.com/sxyazi/yazi) on macOS. The panel opens on the hovered or selected files, follows Yazi's cursor as it moves, and passes navigation keys pressed in the panel back to Yazi, so you can keep browsing with either window in front.
+Finder's file actions for [Yazi](https://github.com/sxyazi/yazi) on macOS. Each action works on the selected files, or the hovered file when nothing is selected.
 
-In the panel, `j`/`k`/`h`/`l`, the arrow keys, `gg`/`G`, Home/End, Ctrl-d/Ctrl-u and Page Up/Page Down move Yazi's cursor. Space or Esc closes the panel.
+- **Quick Look** opens Finder's Quick Look panel. It follows Yazi's cursor, and navigation keys pressed in the panel (`j`/`k`/`h`/`l`, arrows, `gg`/`G`, Home/End, Ctrl-d/Ctrl-u, Page Up/Page Down) move Yazi's cursor. Space or Esc closes it; running the action again does too.
+- **Drag** puts the files' icon under the mouse pointer; drag it into any app.
+- **Show in Finder** opens a Finder window with the files selected.
+- **Services** lists the macOS Services that Finder offers for the files, such as "New Terminal at Folder" or an archiver's "Compress to (Name).zip", and runs the one you pick.
 
 ## Install
 
@@ -10,13 +13,28 @@ In the panel, `j`/`k`/`h`/`l`, the arrow keys, `gg`/`G`, Home/End, Ctrl-d/Ctrl-u
 ya pkg add <owner>/twofaces
 ```
 
-Then bind a key in `~/.config/yazi/keymap.toml`; pressing it again closes the panel:
+Then bind keys in `~/.config/yazi/keymap.toml`:
 
 ```toml
 [[mgr.prepend_keymap]]
 on   = [ "e", "<Space>" ]
-run  = "plugin twofaces"
+run  = "plugin twofaces -- look"
 desc = "Quick Look"
+
+[[mgr.prepend_keymap]]
+on   = [ "e", "d" ]
+run  = "plugin twofaces -- drag"
+desc = "Drag out to another app"
+
+[[mgr.prepend_keymap]]
+on   = [ "e", "f" ]
+run  = "plugin twofaces -- reveal"
+desc = "Show in Finder"
+
+[[mgr.prepend_keymap]]
+on   = [ "e", "s" ]
+run  = "plugin twofaces -- services"
+desc = "Services"
 ```
 
-The plugin ships a prebuilt universal helper in `bin/`. To rebuild it from `src/main.swift`, run `./build.sh` (needs the Xcode command line tools).
+The plugin ships a prebuilt universal helper in `bin/`. To rebuild it from `src/`, run `./build.sh` (needs the Xcode command line tools).
