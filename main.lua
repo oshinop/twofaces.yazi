@@ -103,8 +103,55 @@ local keymap = ya.sync(function()
 	return ya.json_encode(bindings)
 end)
 
-local function bin()
-	return tostring(rt.path.config_dir:join("plugins/twofaces.yazi/bin/twofaces"))
+local function notify(content, level)
+	ya.notify { title = "twofaces", content = content, timeout = 5, level = level or "error" }
+end
+
+local function build()
+	local assets = Url(tostring(rt.path.config_dir:join("plugins/twofaces.yazi/assets")))
+	local entries, err = fs.read_dir(assets, {})
+	if not entries then
+		return nil, "Cannot read " .. tostring(assets) .. ": " .. tostring(err)
+	end
+	local sources, parts = {}, {}
+	for _, entry in ipairs(entries) do
+		if entry.name:match("%.swift$") then
+			sources[#sources + 1] = tostring(entry.url)
+		end
+	end
+	table.sort(sources)
+	for _, source in ipairs(sources) do
+		local file = io.open(source, "rb")
+		parts[#parts + 1] = source:match("[^/]+$") .. "\0" .. file:read("a")
+		file:close()
+	end
+
+	local cache = os.getenv("HOME") .. "/Library/Caches/twofaces.yazi"
+	local dir = cache .. "/" .. ya.hash(table.concat(parts, "\0"))
+	local bin = dir .. "/twofaces"
+	if fs.cha(Url(bin)) then
+		return bin
+	end
+
+	notify("Building the helper, this takes a few seconds", "info")
+	fs.create("dir_all", Url(dir))
+	local tmp = string.format("%s/twofaces.%d", dir, math.floor(ya.time() * 1e6))
+	local output, run_err = Command("swiftc"):arg({ "-O", "-o", tmp }):arg(sources):stderr(Command.PIPED):output()
+	if not output then
+		return nil, "Cannot run swiftc (" .. tostring(run_err) .. "). Install Apple's Command Line Tools: xcode-select --install"
+	elseif not output.status.success then
+		fs.remove("file", Url(tmp))
+		local hint = output.stderr:match("xcrun") and "\nInstall Apple's Command Line Tools: xcode-select --install" or ""
+		return nil, "Building the helper failed:\n" .. output.stderr .. hint
+	end
+	fs.rename(Url(tmp), Url(bin))
+
+	for _, old in ipairs(fs.read_dir(Url(cache), {}) or {}) do
+		if tostring(old.url) ~= dir then
+			fs.remove("dir_all", old.url)
+		end
+	end
+	return bin
 end
 
 local function quoted(files)
@@ -115,12 +162,8 @@ local function quoted(files)
 	return table.concat(out, " ")
 end
 
-local function notify(content, level)
-	ya.notify { title = "twofaces", content = content, timeout = 5, level = level or "error" }
-end
-
-local function run(args)
-	local output, err = Command(bin()):arg(args):stdout(Command.PIPED):stderr(Command.PIPED):output()
+local function run(bin, args)
+	local output, err = Command(bin):arg(args):stdout(Command.PIPED):stderr(Command.PIPED):output()
 	if not output then
 		notify("Cannot run the helper: " .. tostring(err))
 	elseif not output.status.success then
@@ -130,8 +173,8 @@ local function run(args)
 	end
 end
 
-local function services(files)
-	local list = run { "services", table.unpack(files) }
+local function services(bin, files)
+	local list = run(bin, { "services", table.unpack(files) })
 	if not list then
 		return
 	end
@@ -151,7 +194,7 @@ local function services(files)
 		elseif action == "submit" then
 			local title = chosen()
 			close_menu()
-			return run { "perform", title, table.unpack(files) }
+			return run(bin, { "perform", title, table.unpack(files) })
 		elseif action then
 			move(action)
 		end
@@ -207,20 +250,24 @@ function M:entry(job)
 	if #files == 0 then
 		return notify("No file selected", "warn")
 	end
+	local bin, err = build()
+	if not bin then
+		return notify(err)
+	end
 	if action == "look" then
 		ya.emit("shell", {
 			string.format(
 				'pkill -x twofaces || exec %s look --follow "$YAZI_ID" --keys %s %s',
-				ya.quote(bin()),
+				ya.quote(bin),
 				ya.quote(keymap()),
 				quoted(files)
 			),
 			orphan = true,
 		})
 	elseif action == "drag" or action == "reveal" then
-		ya.emit("shell", { string.format("%s %s %s", ya.quote(bin()), action, quoted(files)), orphan = true })
+		ya.emit("shell", { string.format("%s %s %s", ya.quote(bin), action, quoted(files)), orphan = true })
 	elseif action == "services" then
-		services(files)
+		services(bin, files)
 	else
 		notify("Unknown action: " .. tostring(action) .. " (look, drag, reveal, services)")
 	end

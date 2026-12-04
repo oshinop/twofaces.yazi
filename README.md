@@ -9,6 +9,8 @@ Finder's file actions for [Yazi](https://github.com/sxyazi/yazi) on macOS. Drag,
 
 ## Install
 
+Requires Apple's Command Line Tools for `swiftc` (`xcode-select --install`; Homebrew installs them too).
+
 ```sh
 ya pkg add oshinop/twofaces
 ```
@@ -37,7 +39,7 @@ run  = "plugin twofaces -- services"
 desc = "Services"
 ```
 
-The plugin ships a prebuilt universal helper in `bin/`. To rebuild it from `src/`, run `./build.sh` (needs the Xcode command line tools).
+The first action after installing or upgrading compiles the plugin's helper from the Swift sources in `assets/`, which takes a few seconds. The result is kept in `~/Library/Caches/twofaces.yazi`.
 
 ## License
 
