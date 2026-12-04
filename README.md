@@ -14,7 +14,7 @@ Then bind a key in `~/.config/yazi/keymap.toml`; pressing it again closes the pa
 
 ```toml
 [[mgr.prepend_keymap]]
-on   = [ "e", "q" ]
+on   = [ "e", "<Space>" ]
 run  = "plugin twofaces"
 desc = "Quick Look"
 ```
