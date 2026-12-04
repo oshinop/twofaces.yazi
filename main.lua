@@ -210,7 +210,7 @@ function M:entry(job)
 	if action == "look" then
 		ya.emit("shell", {
 			string.format(
-				'pkill -x twofaces || %s look --follow "$YAZI_ID" --keys %s %s',
+				'pkill -x twofaces || exec %s look --follow "$YAZI_ID" --keys %s %s',
 				ya.quote(bin()),
 				ya.quote(keymap()),
 				quoted(files)

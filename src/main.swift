@@ -22,7 +22,12 @@ func runApp(_ delegate: NSApplicationDelegate) -> Never {
     let sigterm = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
     sigterm.setEventHandler { NSApp.terminate(nil) }
     sigterm.resume()
-    withExtendedLifetime((delegate, sigterm)) { app.run() }
+    let parent = getppid()
+    let parentExit = DispatchSource.makeProcessSource(identifier: parent, eventMask: .exit, queue: .main)
+    parentExit.setEventHandler { NSApp.terminate(nil) }
+    parentExit.resume()
+    if getppid() != parent { exit(0) }
+    withExtendedLifetime((delegate, sigterm, parentExit)) { app.run() }
     exit(0)
 }
 

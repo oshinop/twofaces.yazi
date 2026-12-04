@@ -89,6 +89,7 @@ final class Drag: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.activate(ignoringOtherApps: true)
         let mouse = NSEvent.mouseLocation
         let frame = NSRect(x: mouse.x - windowSize / 2, y: mouse.y - windowSize / 2, width: windowSize, height: windowSize)
         let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
