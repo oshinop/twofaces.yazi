@@ -2,6 +2,9 @@ import AppKit
 
 private let iconSize: CGFloat = 64
 private let windowSize: CGFloat = 256
+private let frameSize: CGFloat = 96
+private let frameRadius: CGFloat = 16
+private let frameDash: [CGFloat] = [6, 4]
 
 private func centered(in bounds: NSRect, size: CGFloat) -> NSRect {
     NSRect(x: (bounds.width - size) / 2, y: (bounds.height - size) / 2, width: size, height: size)
@@ -25,6 +28,11 @@ final class DragSource: NSView, NSDraggingSource {
     required init?(coder: NSCoder) { nil }
 
     override func draw(_ dirtyRect: NSRect) {
+        let frame = NSBezierPath(roundedRect: centered(in: bounds, size: frameSize), xRadius: frameRadius, yRadius: frameRadius)
+        frame.lineWidth = 2
+        frame.setLineDash(frameDash, count: frameDash.count, phase: 0)
+        NSColor.controlAccentColor.setStroke()
+        frame.stroke()
         image.draw(in: centered(in: bounds, size: iconSize))
     }
 
