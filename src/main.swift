@@ -27,7 +27,7 @@ func runApp(_ delegate: NSApplicationDelegate) -> Never {
 }
 
 let usage = """
-usage: twofaces look [--follow <yazi-id>] <file>...
+usage: twofaces look [--follow <yazi-id> --keys <json>] <file>...
        twofaces drag <file>...
        twofaces reveal <file>...
        twofaces services <file>...
@@ -39,12 +39,18 @@ switch args.first {
 case "look":
     var rest = args.dropFirst()
     var yazi: String?
+    var bindings: [Binding] = []
     if rest.first == "--follow" {
-        guard rest.count >= 2 else { fail("--follow needs a yazi instance id") }
+        guard rest.count >= 4, rest[rest.startIndex + 2] == "--keys" else { fail("--follow needs a yazi instance id and --keys") }
         yazi = rest[rest.startIndex + 1]
-        rest = rest.dropFirst(2)
+        do {
+            bindings = try JSONDecoder().decode([Binding].self, from: Data(rest[rest.startIndex + 3].utf8))
+        } catch {
+            fail("--keys is not a valid keymap: \(error)")
+        }
+        rest = rest.dropFirst(4)
     }
-    runApp(Preview(urls: fileURLs(rest), yazi: yazi))
+    runApp(Preview(urls: fileURLs(rest), yazi: yazi, bindings: bindings))
 case "drag":
     runApp(Drag(urls: fileURLs(args.dropFirst())))
 case "reveal":

@@ -59,6 +59,50 @@ local selected_or_hovered = ya.sync(function()
 	return files
 end)
 
+local navigation = { arrow = true, leave = true, enter = true, back = true, forward = true }
+
+local function key_name(key)
+	local mods = (key.super and "D-" or "") .. (key.ctrl and "C-" or "") .. (key.alt and "A-" or "")
+	if key.type ~= "Char" then
+		return "<" .. mods .. (key.shift and "S-" or "") .. key.type .. ">"
+	elseif key.value == " " then
+		return "<" .. mods .. "Space>"
+	end
+	return mods == "" and key.value or "<" .. mods .. key.value .. ">"
+end
+
+local function words(cmd)
+	local out, args = { cmd.name }, cmd.args
+	for _, v in ipairs(args) do
+		out[#out + 1] = tostring(v)
+	end
+	for k, v in pairs(args) do
+		if type(k) == "string" then
+			out[#out + 1] = v == true and "--" .. k or "--" .. k .. "=" .. tostring(v)
+		end
+	end
+	return out
+end
+
+local keymap = ya.sync(function()
+	local bindings = {}
+	for _, chord in pairs(km.mgr.rules:match()) do
+		local on, run = {}, {}
+		for _, key in ipairs(chord.on) do
+			on[#on + 1] = key_name(key)
+		end
+		for _, action in ipairs(chord.run) do
+			if not navigation[action.cmd.name] then
+				run = {}
+				break
+			end
+			run[#run + 1] = words(action.cmd)
+		end
+		bindings[#bindings + 1] = { on = on, run = #run > 0 and run or nil }
+	end
+	return ya.json_encode(bindings)
+end)
+
 local function bin()
 	return tostring(rt.path.config_dir:join("plugins/twofaces.yazi/bin/twofaces"))
 end
@@ -165,7 +209,12 @@ function M:entry(job)
 	end
 	if action == "look" then
 		ya.emit("shell", {
-			string.format('pkill -x twofaces || %s look --follow "$YAZI_ID" %s', ya.quote(bin()), quoted(files)),
+			string.format(
+				'pkill -x twofaces || %s look --follow "$YAZI_ID" --keys %s %s',
+				ya.quote(bin()),
+				ya.quote(keymap()),
+				quoted(files)
+			),
 			orphan = true,
 		})
 	elseif action == "drag" or action == "reveal" then

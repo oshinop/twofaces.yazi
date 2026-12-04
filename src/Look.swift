@@ -1,30 +1,39 @@
 import AppKit
 import Quartz
 
-let keyActions: [UInt16: [String]] = [
-    126: ["arrow", "prev"], 125: ["arrow", "next"],
-    123: ["leave"], 124: ["enter"],
-    115: ["arrow", "top"], 119: ["arrow", "bot"],
-    116: ["arrow", "-100%"], 121: ["arrow", "100%"],
+struct Binding: Decodable {
+    let on: [String]
+    let run: [[String]]?
+}
+
+let specialKeys: [UInt16: String] = [
+    126: "Up", 125: "Down", 123: "Left", 124: "Right",
+    115: "Home", 119: "End", 116: "PageUp", 121: "PageDown",
+    36: "Enter", 76: "Enter", 48: "Tab", 51: "Backspace", 117: "Delete",
 ]
 
-let charActions: [String: [String]] = [
-    "k": ["arrow", "prev"], "j": ["arrow", "next"],
-    "h": ["leave"], "l": ["enter"],
-    "G": ["arrow", "bot"],
-    "\u{15}": ["arrow", "-50%"], "\u{04}": ["arrow", "50%"],
-]
+func keyName(_ event: NSEvent) -> String? {
+    let flags = event.modifierFlags
+    let mods = (flags.contains(.command) ? "D-" : "") + (flags.contains(.control) ? "C-" : "") + (flags.contains(.option) ? "A-" : "")
+    if let special = specialKeys[event.keyCode] {
+        return "<\(mods)\(flags.contains(.shift) ? "S-" : "")\(special)>"
+    }
+    guard let char = event.charactersIgnoringModifiers, !char.isEmpty else { return nil }
+    return mods.isEmpty ? char : "<\(mods)\(char)>"
+}
 
 final class Preview: NSObject, NSApplicationDelegate, QLPreviewPanelDataSource, QLPreviewPanelDelegate {
     var urls: [URL]
     let yazi: String?
+    let bindings: [Binding]
     var sub: Process?
     var pending = Data()
-    var lastG = false
+    var typed: [String] = []
 
-    init(urls: [URL], yazi: String?) {
+    init(urls: [URL], yazi: String?, bindings: [Binding]) {
         self.urls = urls
         self.yazi = yazi
+        self.bindings = bindings
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -88,13 +97,20 @@ final class Preview: NSObject, NSApplicationDelegate, QLPreviewPanelDataSource, 
         try? process.run()
     }
 
-    func action(for event: NSEvent) -> [String]? {
-        let base = event.modifierFlags.contains(.shift) ? event.charactersIgnoringModifiers?.uppercased() : event.characters
-        let pressedG = base == "g"
-        defer { lastG = pressedG && !lastG }
-        if let action = keyActions[event.keyCode] { return action }
-        if pressedG { return lastG ? ["arrow", "top"] : [] }
-        return base.flatMap { charActions[$0] }
+    func relay(_ key: String) -> Bool {
+        for keys in [typed + [key], [key]] {
+            if let binding = bindings.first(where: { $0.on == keys }) {
+                typed = []
+                binding.run?.forEach(emit)
+                return binding.run != nil
+            }
+            if bindings.contains(where: { $0.on.starts(with: keys) }) {
+                typed = keys
+                return true
+            }
+        }
+        typed = []
+        return false
     }
 
     override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { true }
@@ -120,8 +136,7 @@ final class Preview: NSObject, NSApplicationDelegate, QLPreviewPanelDataSource, 
             NSApp.terminate(nil)
             return true
         }
-        guard yazi != nil, let action = action(for: event) else { return false }
-        if !action.isEmpty { emit(action) }
-        return true
+        guard yazi != nil, let key = keyName(event) else { return false }
+        return relay(key)
     }
 }
