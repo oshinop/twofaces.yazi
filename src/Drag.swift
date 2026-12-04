@@ -2,8 +2,10 @@ import AppKit
 
 private let iconSize: CGFloat = 64
 private let windowSize: CGFloat = 256
+private let cardSize: CGFloat = 116
+private let cardRadius: CGFloat = 18
 private let frameSize: CGFloat = 96
-private let frameRadius: CGFloat = 16
+private let frameRadius: CGFloat = 10
 private let frameDash: [CGFloat] = [6, 4]
 
 private func centered(in bounds: NSRect, size: CGFloat) -> NSRect {
@@ -28,14 +30,24 @@ final class DragSource: NSView, NSDraggingSource {
     required init?(coder: NSCoder) { nil }
 
     override func draw(_ dirtyRect: NSRect) {
+        let shadow = NSShadow()
+        shadow.shadowBlurRadius = 12
+        shadow.shadowOffset = NSSize(width: 0, height: -3)
+        shadow.shadowColor = NSColor.black.withAlphaComponent(0.3)
+        NSGraphicsContext.saveGraphicsState()
+        shadow.set()
+        NSColor.windowBackgroundColor.withAlphaComponent(0.92).setFill()
+        NSBezierPath(roundedRect: centered(in: bounds, size: cardSize), xRadius: cardRadius, yRadius: cardRadius).fill()
+        NSGraphicsContext.restoreGraphicsState()
+
         let frame = NSBezierPath(roundedRect: centered(in: bounds, size: frameSize), xRadius: frameRadius, yRadius: frameRadius)
         let perimeter = 4 * (frameSize - 2 * frameRadius) + 2 * .pi * frameRadius
         let period = frameDash.reduce(0, +)
         let scale = perimeter / (period * (perimeter / period).rounded())
         let dash = frameDash.map { $0 * scale }
-        frame.lineWidth = 2
+        frame.lineWidth = 1.5
         frame.setLineDash(dash, count: dash.count, phase: 0)
-        NSColor.controlAccentColor.setStroke()
+        NSColor.tertiaryLabelColor.setStroke()
         frame.stroke()
         image.draw(in: centered(in: bounds, size: iconSize))
     }

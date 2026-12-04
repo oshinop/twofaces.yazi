@@ -38,3 +38,7 @@ desc = "Services"
 ```
 
 The plugin ships a prebuilt universal helper in `bin/`. To rebuild it from `src/`, run `./build.sh` (needs the Xcode command line tools).
+
+## Credits
+
+Drag is adapted from [dragterm](https://github.com/Wevah/dragterm) by Nate Weaver (MIT license).
